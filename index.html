@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>蛋挞转盘bot生成器 · 小红书互动转盘</title>
+    <meta
+      name="description"
+      content="纯前端零后端的小红书转盘bot笔记制作工具：支持3:4高清封面PNG、循环旋转GIF动图、3秒视频WebM导出、多套爆款模板与小红书文案一键生成。"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo">
+          <img src="https://rz.eggtart.club/blog/ubADITOP.webp" alt="蛋挞转盘bot生成器" />
+        </span>
+        <div>
+          <h1>蛋挞转盘bot生成器</h1>
+          <p>小红书互动转盘 · 高清封面 / GIF动图 / 视频 / 爆款文案</p>
+          <p class="brand-sub">蛋挞的x账号：eggtart00000</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="btnTogglePlay" class="btn btn-soft-pink">转盘纯享模式</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- 左侧预览区 -->
+      <section class="preview-pane">
+        <div class="canvas-stage">
+          <canvas id="wheelCanvas" width="1080" height="1440" title="点击转盘即可试转"></canvas>
+          <div id="resultBanner" class="result-overlay">
+            <div class="result-card">
+              <div class="result-label">🎉 抽中结果</div>
+              <div class="result-main">
+                <span id="resultEmoji">✨</span>
+                <span id="resultText">好运降临</span>
+              </div>
+              <div class="result-actions">
+                <button type="button" id="btnResultExport" class="btn btn-primary btn-sm">导出结果图</button>
+                <button type="button" id="btnCloseResult" class="btn btn-ghost btn-sm">收起</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-controls">
+          <div class="spin-actions">
+            <button type="button" id="btnSpin" class="btn btn-spin">🎡 点击试转一次</button>
+            <button type="button" id="btnPause" class="btn btn-ghost btn-pause" disabled>⏸️ 暂停</button>
+          </div>
+          <div class="export-quality-row">
+            <div class="quality-group">
+              <span>清晰度</span>
+              <div class="quality-pills" id="videoQualityGroup">
+                <button type="button" class="quality-btn" data-quality="1080p">1080P</button>
+                <button type="button" class="quality-btn active" data-quality="2k">2K</button>
+                <button type="button" class="quality-btn" data-quality="3k">3K</button>
+                <button type="button" class="quality-btn" data-quality="4k">4K</button>
+              </div>
+            </div>
+            <div class="quality-group">
+              <span>帧率</span>
+              <div class="quality-pills" id="videoFpsGroup">
+                <button type="button" class="quality-btn active" data-fps="30">30帧</button>
+                <button type="button" class="quality-btn" data-fps="45">45帧</button>
+                <button type="button" class="quality-btn" data-fps="60">60帧</button>
+              </div>
+            </div>
+          </div>
+          <div class="export-group">
+            <button type="button" id="btnExportPng" class="btn btn-outline">📷 封面 PNG</button>
+            <button type="button" id="btnExportGif" class="btn btn-outline">🎞️ 动图 GIF</button>
+            <button type="button" id="btnExportMp4" class="btn btn-outline">🎬 视频 MP4</button>
+          </div>
+          <p class="preview-tip">💡 提示：点击转盘可直接试转。导出 GIF 或 3 秒视频发小红书，粉丝长按暂停/截图互动率更高！</p>
+        </div>
+      </section>
+
+      <!-- 右侧编辑工作台 -->
+      <aside class="editor-pane">
+        <nav class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="content">✏️ 内容与选项</button>
+          <button type="button" class="tab-btn" data-tab="style">🎨 风格与画幅</button>
+          <button type="button" class="tab-btn" data-tab="copy">📝 爆款文案</button>
+          <button type="button" class="tab-btn" data-tab="drafts">💾 我的草稿</button>
+        </nav>
+
+        <!-- Tab 1: 内容与选项 -->
+        <div id="tab-content" class="tab-pane active">
+          <div class="section">
+            <div class="section-head">
+              <h2>爆款模板一键套用</h2>
+            </div>
+            <div id="presetList" class="chip-grid"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>笔记文字</h2>
+            </div>
+            <div class="field-grid">
+              <label class="field">
+                <span>Bot 账号徽章</span>
+                <input type="text" id="inputBotName" placeholder="@转盘bot" />
+              </label>
+              <label class="field">
+                <span>中心按钮文字</span>
+                <input type="text" id="inputHubText" placeholder="暂停" maxlength="6" />
+              </label>
+            </div>
+            <label class="field">
+              <span>主标题</span>
+              <input type="text" id="inputTitle" placeholder="今天吃什么？" />
+            </label>
+            <label class="field">
+              <span>副标题 / 玩法引导</span>
+              <input type="text" id="inputSubtitle" placeholder="暂停或截图，抽到什么就去吃！" />
+            </label>
+            <label class="field">
+              <span>底部引导语</span>
+              <input type="text" id="inputFooter" placeholder="留空则不显示底部文字" />
+            </label>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>转动设置</h2>
+              <small id="spinSummary">约 8 圈</small>
+            </div>
+            <div class="field-grid">
+              <label class="field">
+                <div class="label-row">
+                  <span>转动时间（秒）</span>
+                  <strong id="spinDurationVal" class="range-val">4 秒</strong>
+                </div>
+                <input type="range" id="inputSpinDuration" min="1" max="15" step="0.5" value="4" />
+              </label>
+              <label class="field">
+                <div class="label-row">
+                  <span>转动速度</span>
+                  <strong id="spinSpeedVal" class="range-val">2.0 圈/秒</strong>
+                </div>
+                <input type="range" id="inputSpinSpeed" min="0.5" max="6" step="0.5" value="2" />
+              </label>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>转盘选项 <small id="itemCount"></small></h2>
+              <div class="head-actions">
+                <button type="button" id="btnShuffle" class="mini-btn">🔀 打乱</button>
+                <button type="button" id="btnAddItem" class="mini-btn primary">+ 添加</button>
+              </div>
+            </div>
+            <div class="count-bar">
+              <span>手动设置个数（2～100）：</span>
+              <input type="number" id="inputItemCount" min="2" max="100" value="8" aria-label="选项个数" />
+              <button type="button" id="btnApplyCount" class="mini-btn primary">应用</button>
+            </div>
+            <div class="item-head">
+              <span>Emoji</span>
+              <span>选项文字</span>
+              <span>权重</span>
+              <span></span>
+            </div>
+            <div id="itemsList" class="items-list"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>快速批量粘贴</h2>
+            </div>
+            <textarea
+              id="bulkInput"
+              rows="3"
+              placeholder="每行一个选项，支持开头带 Emoji，例如：&#10;🍲 火锅&#10;🍜 拉面&#10;🍣 寿司"
+            ></textarea>
+            <button type="button" id="btnBulkApply" class="btn btn-outline btn-full">替换当前转盘选项</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: 风格与画幅 -->
+        <div id="tab-style" class="tab-pane">
+          <div class="section">
+            <div class="section-head">
+              <h2>画幅比例</h2>
+            </div>
+            <div id="ratioList" class="ratio-grid"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>视觉主题皮肤</h2>
+            </div>
+            <div id="themeList" class="theme-grid"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>转盘卡片背景图</h2>
+              <button type="button" id="btnClearBg" class="mini-btn danger">清除</button>
+            </div>
+            <div class="bg-upload-row">
+              <label class="btn btn-outline btn-sm bg-file-btn">
+                📁 上传本地图片
+                <input type="file" id="inputBgFile" accept="image/*" hidden />
+              </label>
+              <span id="bgStatus" class="bg-status">未设置背景图</span>
+            </div>
+            <div id="bgPreviewWrap" class="bg-preview-wrap">
+              <img id="bgPreviewImg" alt="转盘背景图预览" />
+            </div>
+            <div class="bg-url-row">
+              <input type="text" id="inputBgUrl" placeholder="或粘贴图片链接（https://...）" />
+              <button type="button" id="btnApplyBgUrl" class="mini-btn primary">应用</button>
+            </div>
+            <div class="field-grid bg-sliders">
+              <label class="field">
+                <div class="label-row">
+                  <span>背景图透明度</span>
+                  <strong id="bgOpacityVal" class="range-val">100%</strong>
+                </div>
+                <input type="range" id="inputBgOpacity" min="0.1" max="1" step="0.05" value="1" />
+              </label>
+              <label class="field">
+                <div class="label-row">
+                  <span>卡片遮罩透明度</span>
+                  <strong id="cardOpacityVal" class="range-val">72%</strong>
+                </div>
+                <input type="range" id="inputCardOpacity" min="0" max="1" step="0.04" value="0.72" />
+              </label>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>转盘外圈、圆点与中心按钮</h2>
+              <button type="button" id="btnResetRim" class="mini-btn">恢复默认</button>
+            </div>
+            <div class="color-picker-grid">
+              <label class="color-field">
+                <span>圆环填充</span>
+                <input type="color" id="inputRimColor" value="#ffffff" />
+              </label>
+              <label class="color-field">
+                <span>圆环描边</span>
+                <input type="color" id="inputRimStrokeColor" value="#f6b8a8" />
+              </label>
+              <label class="color-field">
+                <span>圆点色 1</span>
+                <input type="color" id="inputRimDotColor1" value="#e85d4a" />
+              </label>
+              <label class="color-field">
+                <span>圆点色 2</span>
+                <input type="color" id="inputRimDotColor2" value="#ff7e67" />
+              </label>
+              <label class="color-field">
+                <span>中心按钮底色</span>
+                <input type="color" id="inputHubBgColor" value="#ff7e67" />
+              </label>
+              <label class="color-field">
+                <span>中心按钮文字色</span>
+                <input type="color" id="inputHubTextColor" value="#ffffff" />
+              </label>
+              <label class="color-field">
+                <span>顶部徽章底色</span>
+                <input type="color" id="inputBadgeBgColor" value="#ff7e67" />
+              </label>
+              <label class="color-field">
+                <span>顶部徽章文字色</span>
+                <input type="color" id="inputBadgeTextColor" value="#ffffff" />
+              </label>
+              <label class="color-field">
+                <span>指针颜色</span>
+                <input type="color" id="inputPointerColor" value="#e85d4a" />
+              </label>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>选项扇区配色 <small id="sliceColorHint">默认跟随主题</small></h2>
+              <button type="button" id="btnClearSliceColors" class="mini-btn">清空</button>
+            </div>
+            <div id="slicePaletteGrid" class="palette-grid"></div>
+            <div class="custom-color-row">
+              <input type="color" id="inputCustomSliceColor" value="#ffb7c5" aria-label="自定义颜色" />
+              <button type="button" id="btnAddSliceColor" class="mini-btn primary">+ 添加自定义色</button>
+            </div>
+            <div id="selectedSliceColors" class="selected-colors"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>画面细节开关</h2>
+            </div>
+            <label class="toggle-row">
+              <span>显示背景波点 / 网格纹理</span>
+              <input type="checkbox" id="checkPattern" checked />
+            </label>
+            <label class="toggle-row">
+              <span>扇区显示 Emoji 图标</span>
+              <input type="checkbox" id="checkEmoji" checked />
+            </label>
+            <label class="toggle-row">
+              <span>显示底部互动引导语</span>
+              <input type="checkbox" id="checkFooter" checked />
+            </label>
+            <label class="toggle-row">
+              <span>转盘上方实时显示当前选项</span>
+              <input type="checkbox" id="checkTopResult" checked />
+            </label>
+            <label class="toggle-row">
+              <span>显示转盘外层长方形框框</span>
+              <input type="checkbox" id="checkCardFrame" checked />
+            </label>
+            <label class="toggle-row">
+              <span>显示外圈小圆点</span>
+              <input type="checkbox" id="checkRimDots" checked />
+            </label>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h2>高级导出</h2>
+            </div>
+            <button type="button" id="btnExportResultPng" class="btn btn-outline btn-full">
+              🏆 导出带「本次抽中结果」的配图 PNG
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 3: 爆款文案 -->
+        <div id="tab-copy" class="tab-pane">
+          <div class="section">
+            <div class="section-head">
+              <h2>文案风格</h2>
+            </div>
+            <div id="copyStyleTabs" class="chip-grid"></div>
+          </div>
+
+          <div class="section">
+            <label class="field">
+              <span>话题标签（Hashtags）</span>
+              <input type="text" id="inputTags" placeholder="#转盘bot #趣味互动 #选择困难症" />
+            </label>
+            <label class="field">
+              <div class="label-row">
+                <span>爆款标题</span>
+                <button type="button" id="btnCopyTitle" class="mini-btn">复制</button>
+              </div>
+              <input type="text" id="copyTitle" readonly />
+            </label>
+            <label class="field">
+              <div class="label-row">
+                <span>正文 + 标签</span>
+                <button type="button" id="btnCopyBody" class="mini-btn">复制</button>
+              </div>
+              <textarea id="copyBody" rows="10" readonly></textarea>
+            </label>
+            <label class="field">
+              <div class="label-row">
+                <span>置顶评论引导话术</span>
+                <button type="button" id="btnCopyPinned" class="mini-btn">复制</button>
+              </div>
+              <textarea id="copyPinned" rows="2" readonly></textarea>
+            </label>
+            <button type="button" id="btnCopyAll" class="btn btn-primary btn-full">📋 一键复制完整笔记文案</button>
+          </div>
+        </div>
+
+        <!-- Tab 4: 我的草稿 -->
+        <div id="tab-drafts" class="tab-pane">
+          <div class="section">
+            <div class="section-head">
+              <h2>我的转盘草稿库</h2>
+              <button type="button" id="btnSaveDraft" class="mini-btn primary">+ 保存当前</button>
+            </div>
+            <div id="draftsList" class="drafts-list"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
